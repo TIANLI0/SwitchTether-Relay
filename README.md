@@ -2,6 +2,11 @@
 
 [中文](README.zh-CN.md)
 
+Part of [SwitchTether](https://github.com/TIANLI0/SwitchTether) (desktop app, protocol, releases);
+the Android app is [SwitchTether-Android](https://github.com/TIANLI0/SwitchTether-Android).
+Prebuilt image: `ghcr.io/tianli0/switchtether-relay` (multi-arch, from a version tag); static
+binaries are on this repository's releases.
+
 An optional, self-hosted relay that lets the SwitchTether Android app reach its desktop when
 the two are not on the same network and no VPN (e.g. Tailscale) is available. It is a dumb
 byte pipe: the phone ↔ desktop **mutual-TLS session runs end-to-end through it**, with the
@@ -13,14 +18,14 @@ phone ──TCP/WS──► relay ◄──TCP/WS── desktop (control connect
    └───── TLS 1.3 + client cert, pinned (end-to-end, unchanged) ─────┘
 ```
 
-The protocol is specified in [docs/RELAY.md](../docs/RELAY.md). This directory contains the
+The protocol is specified in [docs/RELAY.md](https://github.com/TIANLI0/SwitchTether/blob/main/docs/RELAY.md). This repository contains the
 reference implementation (Go, one dependency: `github.com/coder/websocket`), a Docker image,
 and a Cloudflare Containers deployment.
 
 ## Quick start
 
 ```bash
-docker build -t switchtether-relay relay/
+docker build -t switchtether-relay .
 KEY=$(docker run --rm switchtether-relay genkey)     # 32 random bytes, base64url
 echo "$KEY"                                          # keep it: the desktop needs it
 docker run -d --name switchtether-relay --restart unless-stopped \
@@ -55,7 +60,7 @@ Three gates, from outside in:
 - **No other endpoints.** HTTP serves only `/v1/tunnel` (WebSocket) and `GET /healthz`; there
   are no stats or listings.
 
-See [docs/RELAY.md §2.0 and §6](../docs/RELAY.md#20-relay-key-who-may-use-the-relay).
+See [docs/RELAY.md §2.0 and §6](https://github.com/TIANLI0/SwitchTether/blob/main/docs/RELAY.md#20-relay-key-who-may-use-the-relay).
 
 ## Relay keys
 
@@ -74,7 +79,7 @@ switchtether-relay genkey                 # or: docker run --rm switchtether-rel
 - **The relay refuses to start without a key.** `-insecure-open` overrides that for local
   testing only: anyone can then use the relay (a loud warning is logged). Never expose such a
   relay.
-- Never commit keys: `relay/.gitignore` ignores `.env`, `relay-keys.txt` and `*.keys`.
+- Never commit keys: `.gitignore` ignores `.env`, `relay-keys.txt` and `*.keys`.
 
 ## Run with Docker
 
@@ -82,12 +87,12 @@ See the quick start above. With Compose (both ports, limits spelled out, read-on
 capabilities):
 
 ```bash
-docker build -t switchtether-relay:local relay/
-echo "SWITCHTETHER_RELAY_KEYS=$(docker run --rm switchtether-relay:local genkey)" > relay/.env
-docker compose -f relay/docker-compose.yml up -d
+docker build -t switchtether-relay:local .
+echo "SWITCHTETHER_RELAY_KEYS=$(docker run --rm switchtether-relay:local genkey)" > .env
+docker compose -f docker-compose.yml up -d
 ```
 
-`relay/docker-compose.yml` also shows the keys-file variant (a Compose secret mounted at
+`docker-compose.yml` also shows the keys-file variant (a Compose secret mounted at
 `/run/secrets/relay_keys`; the file must be readable by uid 65532).
 
 The image is a static binary on `gcr.io/distroless/static-debian13:nonroot` (runs as uid
@@ -114,8 +119,8 @@ at once (desktops reconnect), and running tunnels get `-shutdown-grace` to finis
 
 ## Deploy on Cloudflare
 
-Cloudflare can only carry the **WebSocket** transport. `relay/cloudflare/` runs the **same Go
-relay** (built from `relay/Dockerfile`) as a [Cloudflare Container](https://developers.cloudflare.com/containers/),
+Cloudflare can only carry the **WebSocket** transport. `cloudflare/` runs the **same Go
+relay** (built from `Dockerfile`) as a [Cloudflare Container](https://developers.cloudflare.com/containers/),
 behind a tiny Worker that forwards `/v1/tunnel` and `/healthz` to one container instance
 (desktops and phones must meet in the same process). The relay keys are a Worker secret that
 the Worker passes to the container as `SWITCHTETHER_RELAY_KEYS`.
@@ -126,7 +131,7 @@ works), and a running Docker (wrangler builds the image locally and pushes it to
 registry).
 
 ```bash
-cd relay/cloudflare
+cd cloudflare
 npm ci                    # exact versions from package-lock.json
 npx wrangler login
 npm run typecheck         # optional: generates worker-configuration.d.ts and runs tsc

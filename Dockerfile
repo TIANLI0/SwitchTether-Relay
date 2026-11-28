@@ -1,7 +1,7 @@
 # SwitchTether relay: static Go binary on distroless, running as non-root.
-# Build context is this directory (relay/):
-#   docker build -t switchtether-relay relay/
-# Cloudflare Containers builds the same file (relay/cloudflare/wrangler.jsonc).
+# Build context is the repository root:
+#   docker build -t switchtether-relay .
+# Cloudflare Containers builds the same file (cloudflare/wrangler.jsonc).
 
 ARG GO_IMAGE=golang:1.27.4-alpine
 

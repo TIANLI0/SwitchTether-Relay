@@ -1,4 +1,4 @@
-module github.com/TIANLI0/SwitchTether/relay
+module github.com/TIANLI0/SwitchTether-Relay
 
 go 1.27.4
 

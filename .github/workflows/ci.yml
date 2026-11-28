@@ -1,0 +1,87 @@
+name: CI
+
+# vet, race tests, then build the Docker image and smoke-test it.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  relay:
+    name: Relay
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Check formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "$unformatted"; exit 1; fi
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test -race -count=1 ./...
+
+      - name: Build Docker image
+        run: docker build -t switchtether-relay:ci .
+
+      - name: Smoke-test the image
+        run: |
+          # Without a relay key the relay must refuse to start (exit code 2).
+          set +e; timeout 20 docker run --rm switchtether-relay:ci; code=$?; set -e
+          echo "exit code without a key: $code"
+          test "$code" = 2
+          key=$(docker run --rm switchtether-relay:ci genkey)
+          docker run -d --name relay-smoke -e SWITCHTETHER_RELAY_KEYS="$key" \
+            -p 127.0.0.1:47700:47700 -p 127.0.0.1:8080:8080 switchtether-relay:ci
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 0.5; done
+          curl -fsS http://127.0.0.1:8080/healthz
+          # Raw TCP transport: CONNECT gets a CHALLENGE; a wrong relay-key MAC is refused.
+          exec 3<>/dev/tcp/127.0.0.1/47700
+          printf 'ST-RELAY/1 CONNECT %064d\n' 0 >&3
+          read -r -t 5 challenge <&3 || true
+          echo "CONNECT answered: $challenge"
+          case "$challenge" in "CHALLENGE "*) ;; *) exit 1 ;; esac
+          printf 'KEY not-the-right-mac\n' >&3
+          read -r -t 5 answer <&3 || true
+          exec 3<&-
+          echo "KEY answered: $answer"
+          test "$answer" = "ERR auth_failed"
+          docker exec relay-smoke /switchtether-relay -healthcheck
+          docker stop relay-smoke
+          docker logs relay-smoke
+
+      - name: Cross-compile binaries
+        run: |
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/arm64 windows/amd64; do
+            os=${target%/*}; arch=${target#*/}; ext=; [ "$os" = windows ] && ext=.exe
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=ci-${GITHUB_SHA::7}" \
+              -o "dist/switchtether-relay-$os-$arch$ext" ./cmd/switchtether-relay
+          done
+          ls -la dist
+
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: switchtether-relay-binaries
+          path: dist/*

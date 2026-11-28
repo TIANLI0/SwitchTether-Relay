@@ -9,7 +9,7 @@
   "secrets": { "required": ["SWITCHTETHER_RELAY_KEYS"] },
   "containers": [
     {
-      // The same relay as the Docker deployment: relay/Dockerfile, built by wrangler.
+      // The same relay as the Docker deployment: Dockerfile, built by wrangler.
       "class_name": "RelayContainer",
       "image": "../Dockerfile",
       "image_build_context": "..",

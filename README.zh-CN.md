@@ -2,6 +2,10 @@
 
 [English](README.md)
 
+属于 [SwitchTether](https://github.com/TIANLI0/SwitchTether)（电脑端、协议与发布）；安卓应用见
+[SwitchTether-Android](https://github.com/TIANLI0/SwitchTether-Android)。预构建镜像：
+`ghcr.io/tianli0/switchtether-relay`（多架构，打版本标签时发布）；静态二进制在本仓库的 Releases。
+
 可选、自托管的中继服务：当手机和电脑不在同一网络、又没有 VPN（如 Tailscale）时，让
 SwitchTether 安卓 App 仍能连上电脑。它只是一根“傻管道”：手机 ↔ 电脑的**双向 TLS 会话端到端
 穿过中继**，证书固定（pinning）与直连完全相同。只有拿到你发出的**中继密钥**的人才能使用它。
@@ -11,13 +15,13 @@ SwitchTether 安卓 App 仍能连上电脑。它只是一根“傻管道”：�
    └───── TLS 1.3 + 客户端证书，固定校验（端到端，不变） ─────┘
 ```
 
-协议规范见 [docs/RELAY.md](../docs/RELAY.md)。本目录是参考实现（Go，唯一依赖
+协议规范见 [docs/RELAY.md](https://github.com/TIANLI0/SwitchTether/blob/main/docs/RELAY.md)。本仓库是参考实现（Go，唯一依赖
 `github.com/coder/websocket`）、Docker 镜像和 Cloudflare Containers 部署。
 
 ## 快速开始
 
 ```bash
-docker build -t switchtether-relay relay/
+docker build -t switchtether-relay .
 KEY=$(docker run --rm switchtether-relay genkey)     # 32 字节随机数，base64url
 echo "$KEY"                                          # 保存好：电脑端需要它
 docker run -d --name switchtether-relay --restart unless-stopped \
@@ -46,7 +50,7 @@ curl http://localhost:8080/healthz                   # ok
   字节、文件或 TLS 密钥。日志从不记录中继密钥、MAC 或令牌，指纹只记录前 8 位十六进制。
 - **没有其他接口。** HTTP 只提供 `/v1/tunnel`（WebSocket）和 `GET /healthz`，没有统计或列表。
 
-详见 [docs/RELAY.md §2.0 和 §6](../docs/RELAY.md#20-relay-key-who-may-use-the-relay)。
+详见 [docs/RELAY.md §2.0 和 §6](https://github.com/TIANLI0/SwitchTether/blob/main/docs/RELAY.md#20-relay-key-who-may-use-the-relay)。
 
 ## 中继密钥
 
@@ -63,19 +67,19 @@ switchtether-relay genkey                 # 或：docker run --rm switchtether-r
   为空时保留原有密钥。已建立的连接不会因密钥变更而断开。
 - **没有密钥时中继拒绝启动。** `-insecure-open` 可以跳过此限制，仅供本地测试：此时任何人都能
   使用中继（日志会醒目警告）。切勿对外暴露这样的中继。
-- 不要提交密钥：`relay/.gitignore` 已忽略 `.env`、`relay-keys.txt` 和 `*.keys`。
+- 不要提交密钥：`.gitignore` 已忽略 `.env`、`relay-keys.txt` 和 `*.keys`。
 
 ## 用 Docker 运行
 
 见上面的快速开始。使用 Compose（两个端口、写明各项限制、只读文件系统、去掉所有 capability）：
 
 ```bash
-docker build -t switchtether-relay:local relay/
-echo "SWITCHTETHER_RELAY_KEYS=$(docker run --rm switchtether-relay:local genkey)" > relay/.env
-docker compose -f relay/docker-compose.yml up -d
+docker build -t switchtether-relay:local .
+echo "SWITCHTETHER_RELAY_KEYS=$(docker run --rm switchtether-relay:local genkey)" > .env
+docker compose -f docker-compose.yml up -d
 ```
 
-`relay/docker-compose.yml` 里也给出了密钥文件的写法（Compose secret 挂载到
+`docker-compose.yml` 里也给出了密钥文件的写法（Compose secret 挂载到
 `/run/secrets/relay_keys`，文件须对 uid 65532 可读）。
 
 镜像是 `gcr.io/distroless/static-debian13:nonroot` 上的静态二进制（以 uid 65532 运行），
@@ -100,8 +104,8 @@ go build -o switchtether-relay ./cmd/switchtether-relay
 
 ## 部署到 Cloudflare
 
-Cloudflare 只能承载 **WebSocket** 传输。`relay/cloudflare/` 把**同一个 Go 中继**（由
-`relay/Dockerfile` 构建）作为 [Cloudflare Container](https://developers.cloudflare.com/containers/)
+Cloudflare 只能承载 **WebSocket** 传输。`cloudflare/` 把**同一个 Go 中继**（由
+`Dockerfile` 构建）作为 [Cloudflare Container](https://developers.cloudflare.com/containers/)
 运行，前面是一个很小的 Worker，把 `/v1/tunnel` 和 `/healthz` 转发到唯一的容器实例（电脑和
 手机必须在同一个进程里会合）。中继密钥是 Worker secret，由 Worker 以
 `SWITCHTETHER_RELAY_KEYS` 传给容器。
@@ -111,7 +115,7 @@ Cloudflare 只能承载 **WebSocket** 传输。`relay/cloudflare/` 把**同一�
 在本地构建镜像并推送到 Cloudflare 镜像仓库）。
 
 ```bash
-cd relay/cloudflare
+cd cloudflare
 npm ci                    # 按 package-lock.json 安装固定版本
 npx wrangler login
 npm run typecheck         # 可选：生成 worker-configuration.d.ts 并运行 tsc

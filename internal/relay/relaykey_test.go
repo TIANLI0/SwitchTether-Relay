@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/TIANLI0/SwitchTether/relay/internal/relay"
+	"github.com/TIANLI0/SwitchTether-Relay/internal/relay"
 )
 
 func keyLine(key []byte, role, fp string) func(string) string {

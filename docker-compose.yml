@@ -1,10 +1,10 @@
 # Example: run the SwitchTether relay with both transports.
 #
-# 1. Build, then create a relay key in relay/.env (git-ignored):
-#      docker build -t switchtether-relay:local relay/
-#      echo "SWITCHTETHER_RELAY_KEYS=$(docker run --rm switchtether-relay:local genkey)" > relay/.env
+# 1. Build, then create a relay key in .env (git-ignored):
+#      docker build -t switchtether-relay:local .
+#      echo "SWITCHTETHER_RELAY_KEYS=$(docker run --rm switchtether-relay:local genkey)" > .env
 #    Several keys (rotation, one per user): comma-separated.
-# 2. docker compose -f relay/docker-compose.yml up -d
+# 2. docker compose -f docker-compose.yml up -d
 # 3. Enter the same key in the desktop: Settings -> Remote -> Relay.
 #
 # Desktop relay URL:  tcp://<host>:47700   or   ws://<host>:8080/v1/tunnel
@@ -20,7 +20,7 @@ services:
       - "8080:8080" # WebSocket /v1/tunnel and /healthz
     environment:
       # Required: the relay refuses to start without a key.
-      SWITCHTETHER_RELAY_KEYS: ${SWITCHTETHER_RELAY_KEYS:?create relay/.env with SWITCHTETHER_RELAY_KEYS (see top of file)}
+      SWITCHTETHER_RELAY_KEYS: ${SWITCHTETHER_RELAY_KEYS:?create .env with SWITCHTETHER_RELAY_KEYS (see top of file)}
       # Alternative: a keys file (one key per line, # comments), re-read on
       # `docker compose kill -s HUP relay`. Use it instead of SWITCHTETHER_RELAY_KEYS above:
       # SWITCHTETHER_RELAY_KEYS_FILE: /run/secrets/relay_keys

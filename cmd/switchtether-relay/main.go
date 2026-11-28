@@ -20,7 +20,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/TIANLI0/SwitchTether/relay/internal/relay"
+	"github.com/TIANLI0/SwitchTether-Relay/internal/relay"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".

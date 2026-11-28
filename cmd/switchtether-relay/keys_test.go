@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/TIANLI0/SwitchTether/relay/internal/relay"
+	"github.com/TIANLI0/SwitchTether-Relay/internal/relay"
 )
 
 func TestGenkey(t *testing.T) {

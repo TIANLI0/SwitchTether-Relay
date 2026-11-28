@@ -34,7 +34,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/TIANLI0/SwitchTether/relay/internal/relay"
+	"github.com/TIANLI0/SwitchTether-Relay/internal/relay"
 )
 
 const (
