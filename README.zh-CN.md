@@ -1,6 +1,6 @@
 # SwitchTether 中继
 
-[English](README.md)
+[English](README.md) · [♥ 赞助开发者](https://tianli-shop.fourthwall.com/)
 
 属于 [SwitchTether](https://github.com/TIANLI0/SwitchTether)（电脑端、协议与发布）；安卓应用见
 [SwitchTether-Android](https://github.com/TIANLI0/SwitchTether-Android)。预构建镜像：

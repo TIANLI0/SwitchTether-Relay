@@ -1,6 +1,6 @@
 # SwitchTether Relay
 
-[中文](README.zh-CN.md)
+[中文](README.zh-CN.md) · [♥ Sponsor](https://tianli-shop.fourthwall.com/)
 
 Part of [SwitchTether](https://github.com/TIANLI0/SwitchTether) (desktop app, protocol, releases);
 the Android app is [SwitchTether-Android](https://github.com/TIANLI0/SwitchTether-Android).
